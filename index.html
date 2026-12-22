@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your container</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:#fff;color:#111;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:4vmin;align-items:center;justify-content:center;padding:6vmin}
+#message{margin:0;width:100%;max-width:1100px;font-size:clamp(28px,9vmin,96px);font-weight:700;line-height:1.2;text-align:center;white-space:pre-line;overflow-wrap:break-word;text-wrap:balance}
+#photo{line-height:0;text-align:center}
+#photo:empty{display:none}
+#photo img{max-width:100%;max-height:max(52vh,240px);border-radius:8px}
+</style>
+</head>
+<body>
+<main><p id="message">Your container is on the right side, 2nd row 3rd one in the row, blue color.</p><div id="photo"></div></main>
+<script>
+{
+const el = document.getElementById('message'), photo = document.getElementById('photo');
+
+// Use the largest text size that fits the screen. Very long text scrolls instead of shrinking below 24px.
+function fit() {
+  const style = getComputedStyle(el.parentElement), pad = parseFloat(style.paddingTop) * 2;
+  // With a photo, the text leaves room for it below.
+  const room = photo.firstChild ? innerHeight * 0.48 - pad - parseFloat(style.rowGap) : innerHeight - pad;
+  let lo = 24, hi = 120;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) / 2;
+    el.style.fontSize = mid + 'px';
+    if (el.offsetHeight <= room && el.scrollWidth <= el.clientWidth) lo = mid; else hi = mid;
+  }
+  el.style.fontSize = lo + 'px';
+}
+
+// Get the newest text even if the browser kept an old copy of the page.
+async function refresh() {
+  try {
+    const r = await fetch(location.pathname + '?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) return;
+    const page = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const text = page.getElementById('message'), pic = page.getElementById('photo');
+    if (!text || !pic) return;
+    if (text.textContent !== el.textContent) el.textContent = text.textContent;
+    if (pic.innerHTML !== photo.innerHTML) photo.innerHTML = pic.innerHTML;
+    fit();
+  } catch (e) {}
+}
+
+fit();
+refresh();
+addEventListener('resize', fit);
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}
+</script>
+</body>
+</html>
